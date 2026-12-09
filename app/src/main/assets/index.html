@@ -3,34 +3,36 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
-
-  <meta name="theme-color" content="#087c58">
-
-  <meta name="description"
-        content="أنا مسلم - تطبيق إسلامي شامل للقرآن والأذكار والصلاة والسنة">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
   <title>أنا مسلم V8.0</title>
-
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
   <div id="app">
-    <div style="
-      text-align:center;
-      padding:60px 20px;
-      color:#087c58;
-      font-family:Tahoma,Arial;
-    ">
-      <h1>☪ أنا مسلم</h1>
-      <p>جارٍ تشغيل التطبيق...</p>
-    </div>
+    <header class="app-header">
+      <h1>أنا مسلم</h1>
+      <p>رفيقك في طريق الخير والإيمان</p>
+    </header>
+
+    <main id="main-content">
+      <div class="loading">جاري تحميل التطبيق...</div>
+    </main>
+
+    <nav id="bottom-nav">
+      <button onclick="app.navigate('home')">الرئيسية</button>
+      <button onclick="app.navigate('quran')">القرآن</button>
+      <button onclick="app.navigate('azkar')">الأذكار</button>
+      <button onclick="app.navigate('hadith')">الحديث</button>
+      <button onclick="app.navigate('more')">المزيد</button>
+    </nav>
   </div>
 
+  <script src="data/quran.js"></script>
+  <script src="data/azkar.js"></script>
+  <script src="data/hadith.js"></script>
+  <script src="data/prophets.js"></script>
+  <script src="data/islamic.js"></script>
   <script src="app.js"></script>
-
 </body>
 </html>
