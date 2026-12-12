@@ -567,3 +567,71 @@ body.dark-mode #bottom-nav {
     transition-duration: .01ms !important;
   }
 }
+
+/* DAILY VERSE AND DUA */
+
+.daily-card {
+  position: relative;
+  overflow: hidden;
+  padding: 21px 18px;
+  margin: 17px 0;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #073b32, #12634f);
+  color: white;
+  box-shadow: 0 12px 28px rgba(7,59,50,.15);
+}
+
+.daily-card::after {
+  content: "۞";
+  position: absolute;
+  left: 8px;
+  bottom: -30px;
+  font-size: 100px;
+  color: rgba(255,255,255,.06);
+}
+
+.daily-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.daily-heading span {
+  font-size: 24px;
+}
+
+.daily-heading h3 {
+  color: #e7cb8b !important;
+  margin: 0 !important;
+  font-size: 17px;
+}
+
+.daily-text {
+  position: relative;
+  z-index: 1;
+  font-size: 19px;
+  line-height: 2.1;
+  text-align: center;
+  margin: 19px 0;
+  font-weight: 800;
+  color: #fff;
+}
+
+.daily-card small {
+  display: block;
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: #e7d7ad;
+  font-size: 12px;
+}
+
+.dua-card {
+  background: linear-gradient(145deg, #6d542b, #a17b3d);
+}
+
+body.dark-mode .daily-card {
+  box-shadow: 0 10px 28px rgba(0,0,0,.2);
+}
