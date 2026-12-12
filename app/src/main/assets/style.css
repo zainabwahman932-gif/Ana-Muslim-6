@@ -1,158 +1,377 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+
 :root {
-  --green: #087443;
-  --green-dark: #064d31;
-  --gold: #d6ae55;
-  --background: #f4f8f5;
-  --white: #ffffff;
-  --text: #18352a;
+  --bg: #f5f3ec;
+  --surface: #ffffff;
+  --primary: #073b32;
+  --primary-light: #105d4b;
+  --gold: #d6b467;
+  --gold-bg: #f5ecd7;
+  --text: #183b32;
+  --muted: #87938c;
+  --border: rgba(7,59,50,.08);
+  --shadow: 0 10px 30px rgba(7,59,50,.07);
 }
 
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  margin: 0;
-  font-family: Tahoma, Arial, sans-serif;
-  background: var(--background);
+  font-family: 'Cairo', sans-serif;
+  direction: rtl;
+  background: var(--bg);
   color: var(--text);
-  padding-bottom: 85px;
+  min-height: 100vh;
+  transition: background .3s, color .3s;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+}
+
+#app {
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  margin: auto;
+  padding-bottom: 105px;
+  background: var(--bg);
 }
 
 .app-header {
-  background: linear-gradient(135deg, var(--green-dark), var(--green));
+  background: linear-gradient(135deg,#052e27,#0d5948);
+  padding: 22px 20px;
+  border-radius: 0 0 27px 27px;
+  box-shadow: 0 8px 25px rgba(5,46,39,.2);
   color: white;
-  text-align: center;
-  padding: 28px 15px;
-  border-radius: 0 0 25px 25px;
-  box-shadow: 0 4px 15px #0002;
 }
 
-.app-header h1 {
-  margin: 0 0 8px;
-  font-size: 30px;
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.app-header p {
-  margin: 0;
-  color: #e8f5ed;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(255,255,255,.12);
+  color: var(--gold);
+  font-size: 28px;
+}
+
+.brand h1 {
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.brand p {
+  font-size: 11px;
+  color: #e5d6ae;
+}
+
+.theme-toggle {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.12);
+  color: white;
+  font-size: 20px;
 }
 
 #main-content {
-  padding: 18px;
-  max-width: 850px;
-  margin: auto;
+  padding: 18px 15px;
+  animation: enter .3s ease;
 }
 
 .welcome {
-  background: white;
-  padding: 20px;
-  border-radius: 18px;
-  text-align: center;
-  margin-bottom: 20px;
-  border: 1px solid #e2eee6;
+  position: relative;
+  overflow: hidden;
+  padding: 25px 20px;
+  border-radius: 24px;
+  background: linear-gradient(135deg,#073b32,#11634f);
+  color: white;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+
+.welcome::after {
+  content: "☪";
+  position: absolute;
+  left: 12px;
+  top: -25px;
+  font-size: 115px;
+  opacity: .08;
 }
 
 .welcome h2 {
-  color: var(--green);
-  font-size: 21px;
+  font-size: 19px;
+  margin-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.welcome p {
+  font-size: 13px;
+  color: #eddbad;
+  position: relative;
+  z-index: 1;
+}
+
+.prayer-panel {
+  background: var(--surface);
+  border-radius: 23px;
+  padding: 18px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.prayer-panel h2 {
+  font-size: 18px;
+  color: var(--primary);
+}
+
+#prayer-location,
+#prayer-status {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.prayer-times {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.prayer-times div {
+  background: var(--gold-bg);
+  border-radius: 15px;
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--primary);
+}
+
+.prayer-times strong {
+  display: block;
+  font-size: 17px;
+  margin-top: 5px;
+  font-weight: 900;
+}
+
+.section-title {
+  color: var(--primary);
+  font-size: 18px;
+  font-weight: 900;
+  margin: 20px 3px 13px;
 }
 
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
 }
 
 .menu-card {
-  background: white;
-  border: 1px solid #e2eee6;
-  border-radius: 17px;
-  min-height: 115px;
+  min-height: 128px;
   padding: 15px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 21px;
+  box-shadow: var(--shadow);
+  color: var(--primary);
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 12px;
-  color: var(--green-dark);
-  cursor: pointer;
-  box-shadow: 0 3px 10px #0000000b;
-  font-size: 15px;
-}
-
-.menu-card span {
-  font-size: 32px;
+  align-items: center;
+  gap: 9px;
+  transition: transform .2s;
 }
 
 .menu-card:active {
-  transform: scale(.97);
+  transform: scale(.96);
 }
 
-h2 {
-  color: var(--green);
-  margin-top: 10px;
+.menu-card span {
+  width: 55px;
+  height: 55px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--gold-bg);
+  font-size: 29px;
 }
 
-h3 {
-  color: var(--green-dark);
+.menu-card strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+#main-content > h2 {
+  color: var(--primary);
+  font-size: 22px;
+  font-weight: 900;
+  margin: 8px 0 15px;
+}
+
+#main-content h3 {
+  color: var(--primary);
+  font-size: 17px;
+  margin: 14px 0 8px;
 }
 
 .list {
-  display: grid;
-  gap: 10px;
-  margin: 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
 }
 
 .list-item {
-  background: white;
-  border: 1px solid #e4eee7;
-  border-radius: 13px;
-  padding: 15px;
-  line-height: 1.9;
-  box-shadow: 0 2px 7px #00000008;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--gold);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  line-height: 2;
 }
 
 .list-item p {
-  margin: 5px 0;
+  font-size: 15px;
+  line-height: 2.1;
+  color: var(--text);
 }
 
-.list-item small {
-  color: #718278;
+.list-item strong {
+  color: var(--primary);
+}
+
+.list-item small,
+.list-item span {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
 }
 
 #bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: white;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(570px,calc(100% - 24px));
   display: flex;
   justify-content: space-around;
-  padding: 12px 3px;
-  box-shadow: 0 -3px 15px #0002;
-  z-index: 10;
+  align-items: center;
+  padding: 9px 5px;
+  border-radius: 22px;
+  background: rgba(7,59,50,.96);
+  border: 1px solid rgba(255,255,255,.13);
+  box-shadow: 0 12px 35px rgba(0,0,0,.2);
+  z-index: 100;
 }
 
-#bottom-nav button {
+.nav-item {
+  min-width: 52px;
+  padding: 6px 4px;
   background: transparent;
-  border: 0;
-  color: var(--green-dark);
-  font-size: 12px;
-  font-weight: bold;
-  padding: 8px 5px;
-  cursor: pointer;
+  color: #c5d6ce;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border-radius: 14px;
+  transition: .2s;
+}
+
+.nav-item span {
+  font-size: 21px;
+}
+
+.nav-item small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.nav-item.active {
+  background: rgba(214,180,103,.17);
+  color: var(--gold);
 }
 
 .loading {
   text-align: center;
-  padding: 40px;
-  color: var(--green);
+  padding: 50px 10px;
+  color: var(--muted);
 }
 
-@media (min-width: 600px) {
-  .menu-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+body.dark-mode {
+  --bg: #101b18;
+  --surface: #192923;
+  --primary: #e2c47e;
+  --primary-light: #b99851;
+  --gold: #d6b467;
+  --gold-bg: #28372f;
+  --text: #e9eee9;
+  --muted: #a4b2aa;
+  --border: rgba(255,255,255,.08);
+  --shadow: 0 10px 30px rgba(0,0,0,.15);
+}
+
+body.dark-mode .app-header {
+  background: linear-gradient(135deg,#101b18,#183b30);
+}
+
+body.dark-mode #bottom-nav {
+  background: #061f1a;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media(max-width:360px) {
+  .prayer-times {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+  .brand h1 {
+    font-size: 20px;
+  }
+
+  .nav-item small {
+    font-size: 9px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
 }
