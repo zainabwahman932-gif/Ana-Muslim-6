@@ -2,12 +2,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- صلاحيات الإنترنت والموقع -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
-    <!-- صلاحيات الإشعارات والأذان -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -22,7 +19,6 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- الشاشة الرئيسية -->
         <activity
             android:name="com.chatgpt.anamuslim.MainActivity"
             android:exported="true"
@@ -35,12 +31,10 @@
 
         </activity>
 
-        <!-- استقبال تنبيهات الصلاة -->
         <receiver
             android:name="com.chatgpt.anamuslim.MainActivity$PrayerAlarmReceiver"
             android:exported="false" />
 
-        <!-- إعادة جدولة الصلاة بعد إعادة تشغيل الهاتف -->
         <receiver
             android:name="com.chatgpt.anamuslim.MainActivity$BootReceiver"
             android:exported="false">
@@ -52,7 +46,6 @@
 
         </receiver>
 
-        <!-- خدمة تشغيل الأذان -->
         <service
             android:name="com.chatgpt.anamuslim.MainActivity$AdhanService"
             android:exported="false"
