@@ -3,36 +3,77 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#087443">
-  <title>أنا مسلم V8.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#073b32">
+  <meta name="description" content="أنا مسلم - رفيقك في طريق الخير والإيمان">
+  <title>أنا مسلم V8.0 PRO</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
-    <header class="app-header">
-      <h1>أنا مسلم</h1>
-      <p>رفيقك في طريق الخير والإيمان</p>
-    </header>
 
-    <main id="main-content">
-      <div class="loading">جاري تحميل التطبيق...</div>
-    </main>
+<div id="app">
 
-    <nav id="bottom-nav">
-      <button onclick="app.navigate('home')">الرئيسية</button>
-      <button onclick="app.navigate('quran')">القرآن</button>
-      <button onclick="app.navigate('azkar')">الأذكار</button>
-      <button onclick="app.navigate('hadith')">الحديث</button>
-      <button onclick="app.navigate('more')">المزيد</button>
-    </nav>
-  </div>
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand">
+        <div class="brand-icon">☪</div>
+        <div>
+          <h1>أنا مسلم</h1>
+          <p>رفيقك في طريق الخير والإيمان</p>
+        </div>
+      </div>
 
-  <script src="data/quran.js"></script>
-  <script src="data/azkar.js"></script>
-  <script src="data/hadith.js"></script>
-  <script src="data/prophets.js"></script>
-  <script src="data/islamic.js"></script>
-  <script src="app.js"></script>
+      <button class="theme-toggle" id="theme-toggle"
+        onclick="app.toggleTheme()" aria-label="تغيير المظهر">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="loading">بسم الله... جاري تحميل التطبيق</div>
+  </main>
+
+  <nav id="bottom-nav">
+    <button class="nav-item active" data-page="home"
+      onclick="app.navigate('home')">
+      <span>⌂</span>
+      <small>الرئيسية</small>
+    </button>
+
+    <button class="nav-item" data-page="quran"
+      onclick="app.navigate('quran')">
+      <span>📖</span>
+      <small>القرآن</small>
+    </button>
+
+    <button class="nav-item" data-page="azkar"
+      onclick="app.navigate('azkar')">
+      <span>📿</span>
+      <small>الأذكار</small>
+    </button>
+
+    <button class="nav-item" data-page="hadith"
+      onclick="app.navigate('hadith')">
+      <span>📚</span>
+      <small>الحديث</small>
+    </button>
+
+    <button class="nav-item" data-page="more"
+      onclick="app.navigate('more')">
+      <span>☰</span>
+      <small>المزيد</small>
+    </button>
+  </nav>
+
+</div>
+
+<script src="data/quran.js"></script>
+<script src="data/azkar.js"></script>
+<script src="data/hadith.js"></script>
+<script src="data/prophets.js"></script>
+<script src="data/islamic.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>
