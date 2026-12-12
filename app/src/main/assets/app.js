@@ -212,8 +212,8 @@ const app = {
     `;
   },
 
-  azkarPage() {
-    const items = window.AzkarModule?.azkar || [];
+  const items =
+  window.AzkarModule?.items || [];
 
     return `
       <h2>📿 الأذكار</h2>
