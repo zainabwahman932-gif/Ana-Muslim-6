@@ -8,6 +8,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -18,6 +19,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -44,17 +46,35 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        createNotificationChannel();
+        createNotificationChannel(this);
         requestNotificationPermission();
         setupWebView();
     }
 
-    private void setupWebView() {
+    private static void createNotificationChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel =
+                    new NotificationChannel(
+                            CHANNEL_ID,
+                            "تنبيهات الصلاة والأذان",
+                            NotificationManager.IMPORTANCE_HIGH
+                    );
 
+            channel.setDescription("تنبيهات مواقيت الصلاة");
+
+            NotificationManager manager =
+                    context.getSystemService(NotificationManager.class);
+
+            if (manager != null) {
+                manager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private void setupWebView() {
         webView = new WebView(this);
 
         WebSettings settings = webView.getSettings();
-
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -66,7 +86,6 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient());
 
         webView.setWebChromeClient(new WebChromeClient() {
-
             @Override
             public void onGeolocationPermissionsShowPrompt(
                     String origin,
@@ -105,9 +124,7 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
 
-        webView.loadUrl(
-                "file:///android_asset/index.html"
-        );
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
     public class AndroidBridge {
@@ -130,43 +147,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void schedulePrayer(
-                String prayerName,
-                long timeMillis) {
+        public void schedulePrayer(String prayerName, long timeMillis) {
+            if (timeMillis <= System.currentTimeMillis()) return;
 
-            if (timeMillis <= System.currentTimeMillis()) {
-                return;
-            }
-
-            scheduleAlarm(
-                    activity,
-                    prayerName,
-                    timeMillis
-            );
+            scheduleAlarm(activity, prayerName, timeMillis);
         }
 
         @JavascriptInterface
         public void cancelPrayer(String prayerName) {
-
             SharedPreferences preferences =
                     getSharedPreferences(PREFS, MODE_PRIVATE);
 
             for (String key : preferences.getAll().keySet()) {
-
                 String value = preferences.getString(key, "");
 
-                if (value != null &&
-                        value.startsWith(prayerName + "|")) {
-
+                if (value != null && value.startsWith(prayerName + "|")) {
                     try {
                         long time = Long.parseLong(key);
-
                         cancelAlarm(activity, time);
-
-                        preferences.edit()
-                                .remove(key)
-                                .apply();
-
+                        preferences.edit().remove(key).apply();
                     } catch (Exception ignored) {
                     }
                 }
@@ -175,25 +174,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void requestExactAlarmPermission() {
-
             if (Build.VERSION.SDK_INT >= 31) {
-
                 AlarmManager manager =
-                        (AlarmManager) activity.getSystemService(
-                                ALARM_SERVICE
-                        );
+                        (AlarmManager) activity.getSystemService(ALARM_SERVICE);
 
-                if (manager != null &&
-                        !manager.canScheduleExactAlarms()) {
-
+                if (manager != null && !manager.canScheduleExactAlarms()) {
                     runOnUiThread(() -> {
-
                         Intent intent = new Intent(
                                 Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                Uri.parse(
-                                        "package:" +
-                                        activity.getPackageName()
-                                )
+                                Uri.parse("package:" + activity.getPackageName())
                         );
 
                         activity.startActivity(intent);
@@ -212,13 +201,8 @@ public class MainActivity extends Activity {
             String prayerName,
             long timeMillis) {
 
-        Intent intent = new Intent(
-                context,
-                PrayerAlarmReceiver.class
-        );
-
+        Intent intent = new Intent(context, PrayerAlarmReceiver.class);
         intent.setAction(ACTION_ALARM);
-
         intent.putExtra("prayer_name", prayerName);
         intent.putExtra("alarm_time", timeMillis);
 
@@ -236,26 +220,17 @@ public class MainActivity extends Activity {
             String prayerName,
             long timeMillis) {
 
-        if (timeMillis <= System.currentTimeMillis()) {
-            return;
-        }
+        if (timeMillis <= System.currentTimeMillis()) return;
 
         AlarmManager manager =
-                (AlarmManager) context.getSystemService(
-                        ALARM_SERVICE
-                );
+                (AlarmManager) context.getSystemService(ALARM_SERVICE);
 
         if (manager == null) return;
 
         PendingIntent pendingIntent =
-                createPendingIntent(
-                        context,
-                        prayerName,
-                        timeMillis
-                );
+                createPendingIntent(context, prayerName, timeMillis);
 
         try {
-
             if (Build.VERSION.SDK_INT >= 31 &&
                     !manager.canScheduleExactAlarms()) {
 
@@ -274,7 +249,6 @@ public class MainActivity extends Activity {
                 );
 
             } else {
-
                 manager.setExact(
                         AlarmManager.RTC_WAKEUP,
                         timeMillis,
@@ -282,10 +256,8 @@ public class MainActivity extends Activity {
                 );
             }
 
-            context.getSharedPreferences(
-                    PREFS,
-                    Context.MODE_PRIVATE
-            ).edit()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
                     .putString(
                             Long.toString(timeMillis),
                             prayerName + "|" + timeMillis
@@ -293,7 +265,6 @@ public class MainActivity extends Activity {
                     .apply();
 
         } catch (SecurityException e) {
-
             manager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     timeMillis,
@@ -302,37 +273,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static void cancelAlarm(
-            Context context,
-            long timeMillis) {
-
+    private static void cancelAlarm(Context context, long timeMillis) {
         AlarmManager manager =
-                (AlarmManager) context.getSystemService(
-                        ALARM_SERVICE
-                );
+                (AlarmManager) context.getSystemService(ALARM_SERVICE);
 
         if (manager != null) {
-
             PendingIntent pendingIntent =
-                    createPendingIntent(
-                            context,
-                            "",
-                            timeMillis
-                    );
+                    createPendingIntent(context, "", timeMillis);
 
             manager.cancel(pendingIntent);
             pendingIntent.cancel();
         }
     }
 
-    public static class PrayerAlarmReceiver
-            extends BroadcastReceiver {
+    public static class PrayerAlarmReceiver extends BroadcastReceiver {
 
         @Override
-        public void onReceive(
-                Context context,
-                Intent intent) {
-
+        public void onReceive(Context context, Intent intent) {
             String prayerName =
                     intent.getStringExtra("prayer_name");
 
@@ -340,84 +297,58 @@ public class MainActivity extends Activity {
                     intent.getLongExtra("alarm_time", 0);
 
             if (time > 0) {
-
-                context.getSharedPreferences(
-                        PREFS,
-                        Context.MODE_PRIVATE
-                ).edit()
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit()
                         .remove(Long.toString(time))
                         .apply();
             }
 
-            Intent serviceIntent = new Intent(
-                    context,
-                    AdhanService.class
-            );
+            Intent serviceIntent =
+                    new Intent(context, AdhanService.class);
 
-            serviceIntent.putExtra(
-                    "prayer_name",
-                    prayerName
-            );
+            serviceIntent.putExtra("prayer_name", prayerName);
 
-            if (Build.VERSION.SDK_INT >= 26) {
-                context.startForegroundService(serviceIntent);
-            } else {
-                context.startService(serviceIntent);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    context.startForegroundService(serviceIntent);
+                } else {
+                    context.startService(serviceIntent);
+                }
+            } catch (Exception ignored) {
             }
         }
     }
 
-    public static class BootReceiver
-            extends BroadcastReceiver {
+    public static class BootReceiver extends BroadcastReceiver {
 
         @Override
-        public void onReceive(
-                Context context,
-                Intent intent) {
-
+        public void onReceive(Context context, Intent intent) {
             if (intent == null) return;
 
             String action = intent.getAction();
 
             if (!Intent.ACTION_BOOT_COMPLETED.equals(action)
-                    &&
-                    !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+                    && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
                 return;
             }
 
             SharedPreferences preferences =
-                    context.getSharedPreferences(
-                            PREFS,
-                            Context.MODE_PRIVATE
-                    );
+                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
 
             for (String key : preferences.getAll().keySet()) {
-
                 try {
-
                     long time = Long.parseLong(key);
-
-                    String value =
-                            preferences.getString(key, "");
+                    String value = preferences.getString(key, "");
 
                     if (value == null ||
                             time <= System.currentTimeMillis()) {
-
-                        preferences.edit()
-                                .remove(key)
-                                .apply();
-
+                        preferences.edit().remove(key).apply();
                         continue;
                     }
 
-                    String prayerName =
-                            value.split("\\|", 2)[0];
+                    String prayerName = value.split("\\|", 2)[0];
 
-                    scheduleAlarm(
-                            context,
-                            prayerName,
-                            time
-                    );
+                    scheduleAlarm(context, prayerName, time);
 
                 } catch (Exception ignored) {
                 }
@@ -425,51 +356,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    public static class AdhanService
-            extends android.app.Service {
+    public static class AdhanService extends Service {
 
         private MediaPlayer player;
 
         @Override
-        public int onStartCommand(
-                Intent intent,
-                int flags,
-                int startId) {
-
-            createNotificationChannel();
+        public int onStartCommand(Intent intent, int flags, int startId) {
+            createNotificationChannel(this);
 
             String prayerName = intent == null
                     ? "الصلاة"
                     : intent.getStringExtra("prayer_name");
 
+            if (prayerName == null) prayerName = "الصلاة";
+
             Notification notification;
 
             if (Build.VERSION.SDK_INT >= 26) {
-
-                notification = new Notification.Builder(
-                        this,
-                        CHANNEL_ID
-                )
+                notification = new Notification.Builder(this, CHANNEL_ID)
                         .setContentTitle("أنا مسلم")
-                        .setContentText(
-                                "حان الآن موعد صلاة " +
-                                (prayerName == null ? "" : prayerName)
-                        )
+                        .setContentText("حان الآن موعد صلاة " + prayerName)
                         .setCategory(Notification.CATEGORY_ALARM)
-                        .setSmallIcon(
-                                android.R.drawable.ic_lock_idle_alarm
-                        )
+                        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setOngoing(true)
                         .build();
-
             } else {
-
                 notification = new Notification.Builder(this)
                         .setContentTitle("أنا مسلم")
                         .setContentText("حان وقت الصلاة")
-                        .setSmallIcon(
-                                android.R.drawable.ic_lock_idle_alarm
-                        )
+                        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .build();
             }
 
@@ -490,7 +405,6 @@ public class MainActivity extends Activity {
             }
 
             try {
-
                 AudioAttributes attributes =
                         new AudioAttributes.Builder()
                                 .setUsage(AudioAttributes.USAGE_ALARM)
@@ -514,9 +428,7 @@ public class MainActivity extends Activity {
                 }
 
                 player.setOnCompletionListener(mp -> {
-
                     releasePlayer();
-
                     stopForeground(true);
                     stopSelf(startId);
                 });
@@ -524,9 +436,7 @@ public class MainActivity extends Activity {
                 player.start();
 
             } catch (Exception e) {
-
                 releasePlayer();
-
                 stopForeground(true);
                 stopSelf(startId);
             }
@@ -535,13 +445,9 @@ public class MainActivity extends Activity {
         }
 
         private void releasePlayer() {
-
             if (player != null) {
-
                 try {
-                    if (player.isPlaying()) {
-                        player.stop();
-                    }
+                    if (player.isPlaying()) player.stop();
                 } catch (Exception ignored) {
                 }
 
@@ -558,35 +464,12 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public android.os.IBinder onBind(Intent intent) {
+        public IBinder onBind(Intent intent) {
             return null;
         }
     }
 
-    private void createNotificationChannel() {
-
-        if (Build.VERSION.SDK_INT >= 26) {
-
-            NotificationChannel channel =
-                    new NotificationChannel(
-                            CHANNEL_ID,
-                            "تنبيهات الصلاة",
-                            NotificationManager.IMPORTANCE_HIGH
-                    );
-
-            channel.setDescription("تنبيهات وأذان الصلوات");
-
-            NotificationManager manager =
-                    getSystemService(NotificationManager.class);
-
-            if (manager != null) {
-                manager.createNotificationChannel(channel);
-            }
-        }
-    }
-
     private void requestNotificationPermission() {
-
         if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(
                         Manifest.permission.POST_NOTIFICATIONS
@@ -613,9 +496,7 @@ public class MainActivity extends Activity {
                 grantResults
         );
 
-        if (requestCode == LOCATION_REQUEST &&
-                geoCallback != null) {
-
+        if (requestCode == LOCATION_REQUEST && geoCallback != null) {
             boolean granted =
                     checkSelfPermission(
                             Manifest.permission.ACCESS_FINE_LOCATION
@@ -625,11 +506,7 @@ public class MainActivity extends Activity {
                             Manifest.permission.ACCESS_COARSE_LOCATION
                     ) == PackageManager.PERMISSION_GRANTED;
 
-            geoCallback.invoke(
-                    geoOrigin,
-                    granted,
-                    false
-            );
+            geoCallback.invoke(geoOrigin, granted, false);
 
             geoCallback = null;
             geoOrigin = null;
@@ -638,7 +515,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -648,7 +524,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-
         if (webView != null) {
             webView.destroy();
             webView = null;
