@@ -455,41 +455,122 @@ homePage() {
     `;
   },
 
-  openSurah(index) {
+  searchAll(query) {
+    this.lastSearchQuery = String(query || "");
+    const value = this.lastSearchQuery.trim().toLowerCase();
+
+    if (!value) {
+      this.renderSearchResults([]);
+      return;
+    }
+
+    const results = [];
+
+    const add = (category, title, content, page) => {
+      const text = `${title} ${content}`.toLowerCase();
+
+      if (text.includes(value)) {
+        results.push({ category, title, content, page });
+      }
+    };
+
     const surahs = this.getModule("QuranModule").surahs || [];
-    const surah = surahs[index];
 
-    if (!surah) return;
-
-    this.storage.set("lastSurah", {
-      index,
-      name: surah.name
+    surahs.forEach(item => {
+      add(
+        "القرآن الكريم",
+        item.name,
+        `${item.verses || ""} آية`,
+        "quran"
+      );
     });
 
-    this.currentPage = "surah";
-    const main = document.getElementById("main-content");
+    const hadiths = this.getModule("HadithModule");
 
+    (hadiths.hadiths || hadiths.items || []).forEach((item, index) => {
+      const content = typeof item === "string"
+        ? item
+        : item.text || item.hadith || item.content || "";
+
+      const narrator = typeof item === "object"
+        ? item.narrator || item.rawi || ""
+        : "";
+
+      add("الأحاديث", `الحديث ${index + 1}`, `${content} ${narrator}`, "hadith");
+    });
+
+    const azkar = this.getModule("AzkarModule");
+
+    (azkar.items || azkar.azkar || []).forEach((item, index) => {
+      const content = typeof item === "string"
+        ? item
+        : item.text || item.content || item.zekr || "";
+
+      add("الأذكار", `ذكر ${index + 1}`, content, "azkar");
+    });
+
+    const prophets = this.getModule("ProphetsModule");
+
+    (prophets.prophets || prophets.items || []).forEach(item => {
+      const name = typeof item === "string" ? item : item.name || "";
+
+      const story = typeof item === "object"
+        ? item.story || item.text || item.description || ""
+        : "";
+
+      add("قصص الأنبياء", name, story, "prophets");
+    });
+
+    this.renderSearchResults(results);
+  },
+
+  renderSearchResults(results) {
+    const container = document.getElementById("global-results");
+    if (!container) return;
+
+    container.innerHTML = results.length
+      ? results.map(item => `
+          <article class="list-item">
+            <small>${this.escape(item.category)}</small>
+            <h3>${this.escape(item.title)}</h3>
+            <p>${this.escape(item.content)}</p>
+            <button onclick="app.navigate('${item.page}')">
+              فتح القسم
+            </button>
+          </article>
+        `).join("")
+      : `<p>لا توجد نتائج مطابقة. جرّب كلمة أخرى.</p>`;
+  },
+
+  openSearch() {
+    this.lastSearchQuery = "";
+    this.currentPage = "search";
+
+    const main = document.getElementById("main-content");
     if (!main) return;
 
     main.innerHTML = `
       <section class="section-block">
-        <button onclick="app.navigate('quran')">
-          ← فهرس السور
+        <h2>🔎 البحث الشامل</h2>
+
+        <input
+          type="search"
+          id="global-search"
+          placeholder="ابحث عن سورة أو حديث أو ذكر..."
+          oninput="app.searchAll(this.value)"
+        >
+
+        <div id="global-results" class="list">
+          <p>اكتب كلمة للبحث في محتويات التطبيق.</p>
+        </div>
+
+        <button onclick="app.navigate('home')">
+          العودة للرئيسية
         </button>
-
-        <h2>سورة ${this.escape(surah.name)}</h2>
-
-        <p>عدد الآيات: ${Number(surah.verses) || 0}</p>
-        <p>نوع السورة: ${this.escape(surah.type || "غير محدد")}</p>
-
-        <p>
-          هذا الملف يحتوي على فهرس السورة فقط.
-          أضف نص القرآن والتفسير من مصدر موثوق لعرضهما هنا.
-        </p>
       </section>
     `;
 
-    window.scrollTo(0, 0);
+    document.getElementById("global-search")?.focus();
   },
 
   /* =========================================
