@@ -202,94 +202,101 @@ const app = {
     };
   },
 
-  homePage() {
-    const dates = this.getDates();
-    const daily = this.getDailyContent();
-    const lastSurah = this.storage.get("lastSurah", null);
-    const count = this.storage.get("tasbihCount", 0);
+  
+homePage() {
+  const dates = this.getDates();
+  const daily = this.getDailyContent();
+  const lastSurah = this.storage.get("lastSurah", null);
+  const count = this.storage.get("tasbihCount", 0);
 
-    return `
-      <section class="welcome">
-        <div class="welcome-content">
-          <span>السلام عليكم ورحمة الله وبركاته</span>
-          <h2>أهلًا بك في أنا مسلم ☪️</h2>
-          <p>رفيقك في طريق الخير والإيمان</p>
-        </div>
-      </section>
+  return `
+    <section class="welcome">
+      <div class="welcome-content">
+        <span>السلام عليكم ورحمة الله وبركاته</span>
+        <h2>أهلًا بك في أنا مسلم ☪️</h2>
+        <p>رفيقك في طريق الخير والإيمان</p>
+      </div>
+    </section>
 
-      <section class="prayer-panel">
-        <h3>🕌 مواقيت الصلاة</h3>
-        <p id="prayer-location">جاري تحديد موقعك...</p>
-        <div id="prayer-times" class="prayer-times">
-          <p>جاري تحميل مواقيت الصلاة...</p>
-        </div>
-        <p id="prayer-error"></p>
-      </section>
+    <section class="section-block">
+      <button class="search-home-button"
+        onclick="app.openSearch()">
+        🔎 ابحث في القرآن والأحاديث والأذكار والأنبياء
+      </button>
+    </section>
 
-      <section class="date-panel">
-        <h3>📅 التاريخ</h3>
-        <p>الهجري: ${this.escape(dates.hijri)}</p>
-        <p>الميلادي: ${this.escape(dates.gregorian)}</p>
-      </section>
+    <section class="prayer-panel">
+      <h3>🕌 مواقيت الصلاة</h3>
+      <p id="prayer-location">جاري تحديد موقعك...</p>
+      <div id="prayer-times" class="prayer-times">
+        <p>جاري تحميل مواقيت الصلاة...</p>
+      </div>
+      <p id="prayer-error"></p>
+    </section>
 
-      <section class="daily-card">
-        <div class="daily-heading">
-          <span>📖</span>
-          <h3>آية اليوم</h3>
-        </div>
-        <p class="daily-text">${this.escape(daily.verse.text)}</p>
-        <small>${this.escape(daily.verse.source)}</small>
-      </section>
+    <section class="date-panel">
+      <h3>📅 التاريخ</h3>
+      <p>الهجري: ${this.escape(dates.hijri)}</p>
+      <p>الميلادي: ${this.escape(dates.gregorian)}</p>
+    </section>
 
-      <section class="daily-card dua-card">
-        <div class="daily-heading">
-          <span>🤲</span>
-          <h3>دعاء اليوم</h3>
-        </div>
-        <p class="daily-text">${this.escape(daily.dua.text)}</p>
-        <small>${this.escape(daily.dua.source)}</small>
-      </section>
+    <section class="daily-card">
+      <div class="daily-heading">
+        <span>📖</span>
+        <h3>آية اليوم</h3>
+      </div>
+      <p class="daily-text">${this.escape(daily.verse.text)}</p>
+      <small>${this.escape(daily.verse.source)}</small>
+    </section>
 
-      <section class="section-block">
-        <h3 class="section-title">✨ أقسام التطبيق</h3>
-        <div class="menu-grid">
-          ${this.card("📖", "القرآن الكريم", "quran")}
-          ${this.card("🤲", "الأذكار", "azkar")}
-          ${this.card("📚", "الأحاديث النبوية", "hadith")}
-          ${this.card("🌙", "قصص الأنبياء", "prophets")}
-          ${this.card("☪️", "معلومات إسلامية", "islamic")}
-          ${this.card("📿", "عداد التسبيح", "tasbih")}
-          ${this.card("🎯", "وردي اليومي", "wird")}
-          ${this.card("📚", "المزيد", "more")}
-        </div>
-      </section>
+    <section class="daily-card dua-card">
+      <div class="daily-heading">
+        <span>🤲</span>
+        <h3>دعاء اليوم</h3>
+      </div>
+      <p class="daily-text">${this.escape(daily.dua.text)}</p>
+      <small>${this.escape(daily.dua.source)}</small>
+    </section>
 
-      <section class="section-block">
-        <h3 class="section-title">📖 آخر قراءة</h3>
-        ${
-          lastSurah
-            ? `
-              <div class="list-item">
-                <p>آخر سورة: ${this.escape(lastSurah.name)}</p>
-                <button onclick="app.openSurah(${Number(lastSurah.index)})">
-                  متابعة القراءة
-                </button>
-              </div>
-            `
-            : `<div class="list-item"><p>ابدأ رحلتك مع القرآن الكريم.</p></div>`
-        }
-      </section>
+    <section class="section-block">
+      <h3 class="section-title">✨ أقسام التطبيق</h3>
+      <div class="menu-grid">
+        ${this.card("📖", "القرآن الكريم", "quran")}
+        ${this.card("🤲", "الأذكار", "azkar")}
+        ${this.card("📚", "الأحاديث النبوية", "hadith")}
+        ${this.card("🌙", "قصص الأنبياء", "prophets")}
+        ${this.card("☪️", "معلومات إسلامية", "islamic")}
+        ${this.card("📿", "عداد التسبيح", "tasbih")}
+        ${this.card("🎯", "وردي اليومي", "wird")}
+        ${this.card("📚", "المزيد", "more")}
+      </div>
+    </section>
 
-      <section class="section-block">
-        <h3 class="section-title">📿 عداد التسبيح</h3>
-        <div class="list-item">
-          <p>عدد تسبيحاتك: <strong>${Number(count) || 0}</strong></p>
-          <button onclick="app.navigate('tasbih')">افتح العداد</button>
-        </div>
-      </section>
-    `;
-  },
+    <section class="section-block">
+      <h3 class="section-title">📖 آخر قراءة</h3>
+      ${
+        lastSurah
+          ? `
+            <div class="list-item">
+              <p>آخر سورة: ${this.escape(lastSurah.name)}</p>
+              <button onclick="app.openSurah(${Number(lastSurah.index)})">
+                متابعة القراءة
+              </button>
+            </div>
+          `
+          : `<div class="list-item"><p>ابدأ رحلتك مع القرآن الكريم.</p></div>`
+      }
+    </section>
 
+    <section class="section-block">
+      <h3 class="section-title">📿 عداد التسبيح</h3>
+      <div class="list-item">
+        <p>عدد تسبيحاتك: <strong>${Number(count) || 0}</strong></p>
+        <button onclick="app.navigate('tasbih')">افتح العداد</button>
+      </div>
+    </section>
+  `;
+},
 
 
   /* =========================================
