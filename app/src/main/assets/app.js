@@ -821,17 +821,115 @@ const app = {
      البحث داخل القوائم
   ========================================= */
 
-  filterList(listId, query) {
-    const list = document.getElementById(listId);
-    if (!list) return;
-
+  
+  searchAll(query) {
     const value = String(query || "").trim().toLowerCase();
+    const main = document.getElementById("main-content");
 
-    list.querySelectorAll("[data-search]").forEach(item => {
-      const text = (item.dataset.search || "").toLowerCase();
-      item.style.display = text.includes(value) ? "" : "none";
+    if (!main) return;
+
+    if (!value) {
+      this.renderSearchResults([]);
+      return;
+    }
+
+    const results = [];
+    const add = (category, title, content, page) => {
+      const text = `${title} ${content}`;
+
+      if (text.toLowerCase().includes(value)) {
+        results.push({ category, title, content, page });
+      }
+    };
+
+    const surahs = this.getModule("QuranModule").surahs || [];
+    surahs.forEach((item, index) => {
+      add("القرآن الكريم", item.name, `${item.verses || ""} آية`, "quran");
     });
+
+    const hadiths = this.getModule("HadithModule");
+    (hadiths.hadiths || hadiths.items || []).forEach((item, index) => {
+      const content = typeof item === "string"
+        ? item
+        : item.text || item.hadith || item.content || "";
+
+      const narrator = typeof item === "object"
+        ? item.narrator || item.rawi || ""
+        : "";
+
+      add("الأحاديث", `الحديث ${index + 1}`, `${content} ${narrator}`, "hadith");
+    });
+
+    const azkar = this.getModule("AzkarModule");
+    (azkar.items || azkar.azkar || []).forEach((item, index) => {
+      const content = typeof item === "string"
+        ? item
+        : item.text || item.content || item.zekr || "";
+
+      add("الأذكار", `ذكر ${index + 1}`, content, "azkar");
+    });
+
+    const prophets = this.getModule("ProphetsModule");
+    (prophets.prophets || prophets.items || []).forEach(item => {
+      const name = typeof item === "string" ? item : item.name || "";
+      const story = typeof item === "object"
+        ? item.story || item.text || item.description || ""
+        : "";
+
+      add("قصص الأنبياء", name, story, "prophets");
+    });
+
+    this.renderSearchResults(results);
   },
+
+  renderSearchResults(results) {
+    const main = document.getElementById("main-content");
+    if (!main) return;
+
+    main.innerHTML = `
+      <section class="section-block">
+        <h2>🔎 البحث الشامل</h2>
+
+        <input
+          type="search"
+          id="global-search"
+          placeholder="ابحث عن سورة أو حديث أو ذكر..."
+          oninput="app.searchAll(this.value)"
+        >
+
+        <div id="global-results" class="list">
+          ${
+            results.length
+              ? results.map(item => `
+                <article class="list-item">
+                  <small>${this.escape(item.category)}</small>
+                  <h3>${this.escape(item.title)}</h3>
+                  <p>${this.escape(item.content)}</p>
+                  <button onclick="app.navigate('${item.page}')">
+                    فتح القسم
+                  </button>
+                </article>
+              `).join("")
+              : `<p>اكتب كلمة للبحث في محتويات التطبيق.</p>`
+          }
+        </div>
+      </section>
+    `;
+
+    const input = document.getElementById("global-search");
+    if (input) {
+      input.focus();
+      input.value = this.lastSearchQuery || "";
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  },
+
+  openSearch() {
+    this.lastSearchQuery = "";
+    this.currentPage = "search";
+    this.renderSearchResults([]);
+  },
+
 
   /* =========================================
      الوضع الليلي
