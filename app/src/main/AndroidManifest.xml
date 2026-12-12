@@ -2,17 +2,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- الاتصال بالإنترنت -->
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- تحديد الموقع لمواقيت الصلاة -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
-    <!-- التنبيهات -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- تشغيل الصوت في خدمة أمامية عند إضافتها -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
@@ -34,6 +29,28 @@
             </intent-filter>
 
         </activity>
+
+        <receiver
+            android:name="com.chatgpt.anamuslim.MainActivity$PrayerAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.chatgpt.anamuslim.MainActivity$BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name="com.chatgpt.anamuslim.MainActivity$AdhanService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
     </application>
 
