@@ -413,13 +413,7 @@ public class MainActivity extends Activity {
                                 )
                                 .build();
 
-                player = MediaPlayer.create(
-                        this,
-                        audioId,
-                        null,
-                        attributes,
-                        0
-                );
+                player = MediaPlayer.create(this, audioId);
 
                 if (player == null) {
                     stopForeground(true);
