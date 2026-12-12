@@ -1,32 +1,75 @@
 
+"use strict";
+
+/* =========================================
+   أنا مسلم V8.0 PRO
+   المطور: الذكاء الاصطناعي (CHAT GPT)
+========================================= */
+
 const app = {
   currentPage: "home",
   darkMode: false,
+  prayerLoaded: false,
+  tasbihCount: 0,
 
-  // التنقل بين الصفحات
-  navigate(page) {
-    this.currentPage = page;
-    this.render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  },
+  storage: {
+    get(key, fallback = null) {
+      try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (error) {
+        return fallback;
+      }
+    },
 
-  // الوضع الليلي
-  toggleTheme() {
-    this.darkMode = !this.darkMode;
-
-    document.body.classList.toggle(
-      "dark-mode",
-      this.darkMode
-    );
-
-    const button = document.getElementById("theme-toggle");
-
-    if (button) {
-      button.textContent = this.darkMode ? "☀️" : "🌙";
+    set(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (error) {
+        console.warn("تعذر حفظ البيانات", error);
+      }
     }
   },
 
-  // تحديث التطبيق
+  escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  },
+
+  getModule(name) {
+    return window[name] || {};
+  },
+
+  getTodayKey() {
+    const date = new Date();
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+  },
+
+  /* =========================================
+     التنقل بين الصفحات
+  ========================================= */
+
+  navigate(page) {
+    this.currentPage = page;
+    this.render();
+
+    try {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    } catch (error) {}
+  },
+
   render() {
     const main = document.getElementById("main-content");
     if (!main) return;
@@ -38,13 +81,28 @@ const app = {
       hadith: this.hadithPage,
       more: this.morePage,
       prophets: this.prophetsPage,
-      islamic: this.islamicPage
+      islamic: this.islamicPage,
+      tasbih: this.tasbihPage,
+      wird: this.wirdPage
     };
 
-    main.innerHTML =
-      (pages[this.currentPage] || this.homePage).call(this);
+    const pageFunction = pages[this.currentPage] || this.homePage;
 
-    // تحديث شريط التنقل
+    try {
+      main.innerHTML = pageFunction.call(this);
+    } catch (error) {
+      console.error("Page error:", error);
+      main.innerHTML = `
+        <section class="welcome">
+          <h2>حدث خطأ أثناء فتح الصفحة</h2>
+          <p>حاول الرجوع إلى الرئيسية.</p>
+          <button onclick="app.navigate('home')">
+            الرئيسية
+          </button>
+        </section>
+      `;
+    }
+
     document.querySelectorAll(".nav-item").forEach(button => {
       button.classList.toggle(
         "active",
@@ -57,381 +115,690 @@ const app = {
     }
   },
 
-  // الصفحة الرئيسية
+  /* =========================================
+     التاريخ الهجري والميلادي
+  ========================================= */
+
+  getDates() {
+    const now = new Date();
+
+    let hijri = "غير متاح";
+
+    try {
+      hijri = new Intl.DateTimeFormat("ar-EG-u-ca-islamic", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(now);
+    } catch (error) {}
+
+    const gregorian = new Intl.DateTimeFormat("ar-EG", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(now);
+
+    return { hijri, gregorian };
+  },
+
+  /* =========================================
+     الصفحة الرئيسية
+  ========================================= */
+
   homePage() {
+    const dates = this.getDates();
+    const lastSurah = this.storage.get("lastSurah", null);
+    const count = this.storage.get("tasbihCount", 0);
+
     return `
       <section class="welcome">
-        <h2>السلام عليكم ورحمة الله وبركاته 🌙</h2>
-        <p>مرحبًا بك في أنا مسلم PRO</p>
-        <p>رفيقك في طريق الخير والإيمان</p>
+        <div class="welcome-content">
+          <span>السلام عليكم ورحمة الله وبركاته</span>
+          <h2>أهلًا بك في أنا مسلم ☪️</h2>
+          <p>رفيقك في طريق الخير والإيمان</p>
+        </div>
       </section>
 
       <section class="prayer-panel">
-        <h2>🕌 مواقيت الصلاة</h2>
-        <p id="prayer-location">جارٍ تحديد موقعك...</p>
-
-        <div class="prayer-times">
-          <div>الفجر<strong id="prayer-fajr">--:--</strong></div>
-          <div>الشروق<strong id="prayer-sunrise">--:--</strong></div>
-          <div>الظهر<strong id="prayer-dhuhr">--:--</strong></div>
-          <div>العصر<strong id="prayer-asr">--:--</strong></div>
-          <div>المغرب<strong id="prayer-maghrib">--:--</strong></div>
-          <div>العشاء<strong id="prayer-isha">--:--</strong></div>
+        <h3>🕌 مواقيت الصلاة</h3>
+        <p id="prayer-location">جاري تحديد موقعك...</p>
+        <div id="prayer-times" class="prayer-times">
+          <p>جاري تحميل مواقيت الصلاة...</p>
         </div>
-
-        <p id="prayer-status">
-          المواقيت حسب موقعك الجغرافي.
-        </p>
+        <p id="prayer-error"></p>
       </section>
 
-      <h2 class="section-title">اكتشف محتوى التطبيق</h2>
+      <section class="date-panel">
+        <h3>📅 التاريخ</h3>
+        <p>الهجري: ${this.escape(dates.hijri)}</p>
+        <p>الميلادي: ${this.escape(dates.gregorian)}</p>
+      </section>
 
-      <section class="menu-grid">
-        ${this.card("quran", "📖", "القرآن الكريم")}
-        ${this.card("azkar", "📿", "الأذكار")}
-        ${this.card("hadith", "📚", "الأحاديث النبوية")}
-        ${this.card("prophets", "🕌", "قصص الأنبياء")}
-        ${this.card("islamic", "☪️", "معلومات إسلامية")}
+      <section class="section-block">
+        <h3>✨ ماذا تريد أن تقرأ اليوم؟</h3>
+
+        <div class="menu-grid">
+          ${this.card("📖", "القرآن الكريم", "quran")}
+          ${this.card("🤲", "الأذكار", "azkar")}
+          ${this.card("📚", "الأحاديث النبوية", "hadith")}
+          ${this.card("🌙", "قصص الأنبياء", "prophets")}
+          ${this.card("☪️", "معلومات إسلامية", "islamic")}
+          ${this.card("📿", "عداد التسبيح", "tasbih")}
+          ${this.card("🎯", "وردي اليومي", "wird")}
+          ${this.card("📚", "المزيد", "more")}
+        </div>
+      </section>
+
+      <section class="section-block">
+        <h3>📖 آخر قراءة</h3>
+        ${
+          lastSurah
+            ? `
+              <p>آخر سورة: ${this.escape(lastSurah.name)}</p>
+              <button onclick="app.openSurah(${Number(lastSurah.index)})">
+                متابعة القراءة
+              </button>
+            `
+            : `<p>لم تحفظ سورة بعد. ابدأ رحلتك مع القرآن الكريم.</p>`
+        }
+      </section>
+
+      <section class="section-block">
+        <h3>📿 عداد التسبيح</h3>
+        <p>عدد تسبيحاتك: <strong>${Number(count) || 0}</strong></p>
+        <button onclick="app.navigate('tasbih')">
+          افتح العداد
+        </button>
       </section>
     `;
   },
 
-  // مواقيت الصلاة
-  async loadPrayerTimes() {
-    const locationText =
-      document.getElementById("prayer-location");
-
-    const status =
-      document.getElementById("prayer-status");
-
-    if (!locationText || !navigator.geolocation) {
-      if (locationText) {
-        locationText.textContent = "الموقع غير مدعوم.";
-      }
-      return;
-    }
-
-    locationText.textContent = "جارٍ تحديد موقعك...";
-
-    navigator.geolocation.getCurrentPosition(
-      async position => {
-        try {
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-
-          if (window.Android?.requestExactAlarmPermission) {
-            window.Android.requestExactAlarmPermission();
-          }
-
-          const prayerNames = {
-            Fajr: ["الفجر", "prayer-fajr"],
-            Sunrise: ["الشروق", "prayer-sunrise"],
-            Dhuhr: ["الظهر", "prayer-dhuhr"],
-            Asr: ["العصر", "prayer-asr"],
-            Maghrib: ["المغرب", "prayer-maghrib"],
-            Isha: ["العشاء", "prayer-isha"]
-          };
-
-          for (let day = 0; day < 2; day++) {
-            const date = new Date();
-            date.setDate(date.getDate() + day);
-
-            const dateString = [
-              String(date.getDate()).padStart(2, "0"),
-              String(date.getMonth() + 1).padStart(2, "0"),
-              date.getFullYear()
-            ].join("-");
-
-            const url =
-              `https://api.aladhan.com/v1/timings/${dateString}` +
-              `?latitude=${lat}&longitude=${lon}&method=5`;
-
-            const response = await fetch(url);
-
-            if (!response.ok) {
-              throw new Error("Network error");
-            }
-
-            const result = await response.json();
-
-            if (result.code !== 200) {
-              throw new Error("Invalid response");
-            }
-
-            const timings = result.data.timings;
-
-            if (day === 0) {
-              for (const key of Object.keys(prayerNames)) {
-                const element = document.getElementById(
-                  prayerNames[key][1]
-                );
-
-                if (element) {
-                  element.textContent =
-                    String(timings[key]).split(" ")[0];
-                }
-              }
-
-              locationText.textContent =
-                "📍 مواقيت الصلاة حسب موقعك";
-            }
-
-            if (window.Android?.schedulePrayer) {
-              for (const key of [
-                "Fajr",
-                "Dhuhr",
-                "Asr",
-                "Maghrib",
-                "Isha"
-              ]) {
-                const time = String(timings[key] || "");
-                const match = time.match(/^(\d{1,2}):(\d{2})/);
-
-                if (!match) continue;
-
-                const alarmDate = new Date(
-                  date.getFullYear(),
-                  date.getMonth(),
-                  date.getDate(),
-                  Number(match[1]),
-                  Number(match[2]),
-                  0
-                );
-
-                if (alarmDate.getTime() > Date.now()) {
-                  window.Android.schedulePrayer(
-                    prayerNames[key][0],
-                    alarmDate.getTime()
-                  );
-                }
-              }
-            }
-          }
-
-          if (status) {
-            status.textContent =
-              "تم تحميل المواقيت وجدولة الصلوات القادمة.";
-          }
-
-        } catch (error) {
-          locationText.textContent =
-            "تعذر تحميل المواقيت. تحقق من الإنترنت.";
-
-          if (status) {
-            status.textContent =
-              "حاول فتح التطبيق مرة أخرى.";
-          }
-        }
-      },
-
-      () => {
-        locationText.textContent =
-          "يرجى السماح للتطبيق باستخدام الموقع.";
-
-        if (status) {
-          status.textContent =
-            "افتح إعدادات التطبيق وفعّل إذن الموقع.";
-        }
-      },
-
-      {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 300000
-      }
-    );
-  },
-
-  // بطاقات الأقسام
-  card(page, icon, title) {
+  card(icon, title, page) {
     return `
-      <button class="menu-card"
-        onclick="app.navigate('${page}')">
-        <span>${icon}</span>
-        <strong>${title}</strong>
+      <button class="menu-card" onclick="app.navigate('${page}')">
+        <span class="card-icon">${icon}</span>
+        <span>${this.escape(title)}</span>
       </button>
     `;
   },
 
-  // القرآن الكريم
+  /* =========================================
+     مواقيت الصلاة
+  ========================================= */
+
+  async loadPrayerTimes() {
+    if (this.prayerLoaded) return;
+
+    const output = document.getElementById("prayer-times");
+    const locationText = document.getElementById("prayer-location");
+    const errorText = document.getElementById("prayer-error");
+
+    if (!output) return;
+
+    const showError = message => {
+      const currentOutput = document.getElementById("prayer-times");
+      const currentError = document.getElementById("prayer-error");
+
+      if (currentOutput) {
+        currentOutput.innerHTML = `<p>${this.escape(message)}</p>`;
+      }
+      if (currentError) currentError.textContent = "";
+    };
+
+    const load = async (latitude, longitude) => {
+      try {
+        const url =
+          `https://api.aladhan.com/v1/timings?latitude=${latitude}` +
+          `&longitude=${longitude}&method=5`;
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("فشل الاتصال بالخدمة");
+
+        const result = await response.json();
+        if (result.code !== 200 || !result.data?.timings) {
+          throw new Error("لم تصل مواقيت الصلاة");
+        }
+
+        const times = result.data.timings;
+        const prayers = [
+          ["الفجر", times.Fajr],
+          ["الشروق", times.Sunrise],
+          ["الظهر", times.Dhuhr],
+          ["العصر", times.Asr],
+          ["المغرب", times.Maghrib],
+          ["العشاء", times.Isha]
+        ];
+
+        const currentOutput = document.getElementById("prayer-times");
+        if (!currentOutput) return;
+
+        currentOutput.innerHTML = prayers.map(([name, time]) => `
+          <div class="prayer-item">
+            <span>${name}</span>
+            <strong>${this.escape(time)}</strong>
+          </div>
+        `).join("");
+
+        if (locationText) {
+          locationText.textContent = "مواقيت الصلاة حسب موقعك";
+        }
+
+        if (errorText) errorText.textContent = "";
+
+        this.prayerLoaded = true;
+
+        if (window.Android &&
+            typeof window.Android.schedulePrayer === "function") {
+          ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].forEach(name => {
+            try {
+              window.Android.schedulePrayer(name, times[name]);
+            } catch (error) {
+              console.warn("Prayer scheduling error:", error);
+            }
+          });
+        }
+
+      } catch (error) {
+        showError("تعذر تحميل مواقيت الصلاة. تحقق من الإنترنت.");
+        console.error(error);
+      }
+    };
+
+    if (!navigator.geolocation) {
+      showError("تحديد الموقع غير متاح على هذا الجهاز.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        load(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+      },
+      () => {
+        if (locationText) {
+          locationText.textContent = "تعذر تحديد الموقع";
+        }
+        showError("اسمح للتطبيق بالوصول إلى الموقع لعرض المواقيت.");
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 12000,
+        maximumAge: 600000
+      }
+    );
+  },
+
+  /* =========================================
+     القرآن الكريم
+  ========================================= */
+
   quranPage() {
-    const surahs = window.QuranModule?.surahs || [];
+    const module = this.getModule("QuranModule");
+    const surahs = module.surahs || [];
 
     if (!surahs.length) {
       return `
+        <section class="section-block">
+          <h2>📖 القرآن الكريم</h2>
+          <p>تعذر تحميل فهرس السور. تحقق من ملف data/quran.js.</p>
+        </section>
+      `;
+    }
+
+    return `
+      <section class="section-block">
         <h2>📖 القرآن الكريم</h2>
-        <p>تعذر تحميل فهرس السور.</p>
-      `;
-    }
+        <p>فهرس سور القرآن الكريم</p>
 
-    return `
-      <h2>📖 القرآن الكريم</h2>
-      <p>عدد سور القرآن الكريم: ${surahs.length}</p>
+        <input
+          type="search"
+          id="quran-search"
+          placeholder="ابحث عن سورة..."
+          oninput="app.filterList('quran-list', this.value)"
+        >
 
-      <div class="list">
-        ${surahs.map((s, i) => `
-          <article class="list-item">
-            <strong>${i + 1}. ${this.escape(s.name)}</strong>
-            <span>${s.verses} آية - ${this.escape(s.type)}</span>
-          </article>
-        `).join("")}
-      </div>
+        <div id="quran-list" class="list">
+          ${surahs.map((surah, index) => `
+            <button
+              class="list-item"
+              data-search="${this.escape(surah.name)}"
+              onclick="app.openSurah(${index})"
+            >
+              <span>${index + 1}. ${this.escape(surah.name)}</span>
+              <small>
+                ${Number(surah.verses) || 0} آية -
+                ${this.escape(surah.type || "")}
+              </small>
+            </button>
+          `).join("")}
+        </div>
+      </section>
     `;
   },
 
-  // الأذكار
+  openSurah(index) {
+    const surahs = this.getModule("QuranModule").surahs || [];
+    const surah = surahs[index];
+
+    if (!surah) return;
+
+    this.storage.set("lastSurah", {
+      index,
+      name: surah.name
+    });
+
+    this.currentPage = "surah";
+    const main = document.getElementById("main-content");
+
+    if (!main) return;
+
+    main.innerHTML = `
+      <section class="section-block">
+        <button onclick="app.navigate('quran')">
+          ← فهرس السور
+        </button>
+
+        <h2>سورة ${this.escape(surah.name)}</h2>
+
+        <p>عدد الآيات: ${Number(surah.verses) || 0}</p>
+        <p>نوع السورة: ${this.escape(surah.type || "غير محدد")}</p>
+
+        <p>
+          هذا الملف يحتوي على فهرس السورة فقط.
+          أضف نص القرآن والتفسير من مصدر موثوق لعرضهما هنا.
+        </p>
+      </section>
+    `;
+
+    window.scrollTo(0, 0);
+  },
+
+  /* =========================================
+     الأذكار
+  ========================================= */
+
   azkarPage() {
-    const module = window.AzkarModule;
-
-    const items = module?.items || module?.azkar || [];
+    const module = this.getModule("AzkarModule");
+    const items = module.items || module.azkar || [];
 
     if (!items.length) {
       return `
-        <h2>📿 الأذكار</h2>
-        <p>لا توجد أذكار محمّلة حاليًا.</p>
+        <section class="section-block">
+          <h2>🤲 الأذكار</h2>
+          <p>لا توجد أذكار محملة. راجع ملف data/azkar.js.</p>
+        </section>
       `;
     }
 
     return `
-      <h2>📿 الأذكار والأدعية</h2>
+      <section class="section-block">
+        <h2>🤲 الأذكار</h2>
+        <p>أذكار وأدعية المسلم</p>
 
-      <div class="list">
-        ${items.map(z => `
-          <article class="list-item">
-            <h3>${this.escape(z.text)}</h3>
-            <p>التكرار: ${this.escape(z.count ?? "غير محدد")}</p>
-            <small>${this.escape(z.source || "")}</small>
-          </article>
-        `).join("")}
-      </div>
+        <div class="list">
+          ${items.map((item, index) => {
+            const text = typeof item === "string"
+              ? item
+              : item.text || item.content || item.zekr || "";
+
+            const title = typeof item === "object"
+              ? item.title || item.category || ""
+              : "";
+
+            const repeat = typeof item === "object"
+              ? item.repeat || item.count || ""
+              : "";
+
+            return `
+              <article class="list-item">
+                ${title ? `<h3>${this.escape(title)}</h3>` : ""}
+                <p>${this.escape(text)}</p>
+                ${repeat ? `<small>التكرار: ${this.escape(repeat)}</small>` : ""}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </section>
     `;
   },
 
-  // الأحاديث النبوية
+  /* =========================================
+     الأحاديث النبوية
+  ========================================= */
+
   hadithPage() {
-    const items = window.HadithModule?.hadiths || [];
+    const module = this.getModule("HadithModule");
+    const hadiths = module.hadiths || module.items || [];
 
-    if (!items.length) {
+    if (!hadiths.length) {
       return `
+        <section class="section-block">
+          <h2>📚 الأحاديث النبوية</h2>
+          <p>لا توجد أحاديث محملة. راجع ملف data/hadith.js.</p>
+        </section>
+      `;
+    }
+
+    return `
+      <section class="section-block">
         <h2>📚 الأحاديث النبوية</h2>
-        <p>لا توجد أحاديث محمّلة حاليًا.</p>
-      `;
-    }
 
-    return `
-      <h2>📚 الأحاديث النبوية</h2>
+        <input
+          type="search"
+          placeholder="ابحث في الأحاديث..."
+          oninput="app.filterList('hadith-list', this.value)"
+        >
 
-      <div class="list">
-        ${items.map(h => `
-          <article class="list-item">
-            <p>${this.escape(h.text)}</p>
-            <small>
-              ${this.escape(h.source || "")}
-              ${h.grade ? " - " + this.escape(h.grade) : ""}
-            </small>
-          </article>
-        `).join("")}
-      </div>
+        <div id="hadith-list" class="list">
+          ${hadiths.map((item, index) => {
+            const text = typeof item === "string"
+              ? item
+              : item.text || item.hadith || item.content || "";
+
+            const narrator = typeof item === "object"
+              ? item.narrator || item.rawi || ""
+              : "";
+
+            const source = typeof item === "object"
+              ? item.source || item.book || ""
+              : "";
+
+            return `
+              <article
+                class="list-item"
+                data-search="${this.escape(text + " " + narrator + " " + source)}"
+              >
+                <h3>الحديث ${index + 1}</h3>
+                <p>${this.escape(text)}</p>
+                ${narrator ? `<small>الراوي: ${this.escape(narrator)}</small>` : ""}
+                ${source ? `<small>المصدر: ${this.escape(source)}</small>` : ""}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </section>
     `;
   },
 
-  // قصص الأنبياء
+  /* =========================================
+     قصص الأنبياء
+  ========================================= */
+
   prophetsPage() {
-    const items = window.ProphetsModule?.prophets || [];
+    const module = this.getModule("ProphetsModule");
+    const prophets = module.prophets || module.items || [];
 
-    if (!items.length) {
+    if (!prophets.length) {
       return `
-        <h2>🕌 قصص الأنبياء</h2>
-        <p>القصص غير متاحة حاليًا.</p>
+        <section class="section-block">
+          <h2>🌙 قصص الأنبياء</h2>
+          <p>لا توجد قصص محملة. راجع ملف data/prophets.js.</p>
+        </section>
       `;
     }
 
     return `
-      <h2>🕌 قصص الأنبياء</h2>
+      <section class="section-block">
+        <h2>🌙 قصص الأنبياء</h2>
 
-      <div class="list">
-        ${items.map(p => `
-          <article class="list-item">
-            <h3>${this.escape(p.name)}</h3>
-            <p>${this.escape(p.summary)}</p>
-          </article>
-        `).join("")}
-      </div>
+        <div class="list">
+          ${prophets.map((item, index) => {
+            const name = typeof item === "string"
+              ? item
+              : item.name || `النبي ${index + 1}`;
+
+            const story = typeof item === "object"
+              ? item.story || item.text || item.description || ""
+              : "";
+
+            return `
+              <article class="list-item">
+                <h3>${this.escape(name)}</h3>
+                <p>${this.escape(story)}</p>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </section>
     `;
   },
 
-  // المعلومات الإسلامية
+  /* =========================================
+     المعلومات الإسلامية
+  ========================================= */
+
   islamicPage() {
-    const data = window.IslamicModule;
+    const module = this.getModule("IslamicModule");
 
-    if (!data) {
-      return `
-        <h2>☪️ معلومات إسلامية</h2>
-        <p>المعلومات غير متاحة حاليًا.</p>
-      `;
-    }
+    const sections = [
+      ["أركان الإسلام", module.pillarsOfIslam || module.islamPillars],
+      ["أركان الإيمان", module.pillarsOfFaith || module.faithPillars],
+      ["أسماء الله الحسنى", module.namesOfAllah || module.names],
+      ["الأشهر الهجرية", module.hijriMonths || module.months]
+    ];
 
     return `
-      <h2>☪️ معلومات إسلامية</h2>
+      <section class="section-block">
+        <h2>☪️ معلومات إسلامية</h2>
 
-      <h3>أركان الإسلام</h3>
-      ${this.list(data.pillarsIslam)}
+        ${sections.map(([title, data]) => {
+          if (!Array.isArray(data) || !data.length) return "";
 
-      <h3>أركان الإيمان</h3>
-      ${this.list(data.pillarsIman)}
+          return `
+            <h3>${this.escape(title)}</h3>
+            <div class="list">
+              ${data.map(item => {
+                const value = typeof item === "string"
+                  ? item
+                  : item.name || item.text || item.title || "";
 
-      <h3>أسماء الله الحسنى</h3>
-      ${this.list(data.namesOfAllah)}
+                const description = typeof item === "object"
+                  ? item.description || item.meaning || ""
+                  : "";
 
-      <h3>الأشهر الهجرية</h3>
-      ${this.list(data.islamicMonths)}
+                return `
+                  <article class="list-item">
+                    <strong>${this.escape(value)}</strong>
+                    ${description
+                      ? `<p>${this.escape(description)}</p>`
+                      : ""}
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }).join("")}
+
+        <p>يمكن توسيع هذا القسم بإضافة المزيد من المعلومات الموثوقة.</p>
+      </section>
     `;
   },
 
-  // المزيد
+  /* =========================================
+     عداد التسبيح
+  ========================================= */
+
+  tasbihPage() {
+    const count = Number(this.storage.get("tasbihCount", 0)) || 0;
+
+    return `
+      <section class="section-block">
+        <h2>📿 عداد التسبيح</h2>
+        <p>سبح الله واذكره في كل وقت</p>
+
+        <div class="tasbih-counter">
+          <h1 id="tasbih-number">${count}</h1>
+
+          <button onclick="app.incrementTasbih()">
+            📿 تسبيح
+          </button>
+
+          <button onclick="app.resetTasbih()">
+            إعادة العداد
+          </button>
+        </div>
+
+        <p>اللهم أعنا على ذكرك وشكرك وحسن عبادتك.</p>
+      </section>
+    `;
+  },
+
+  incrementTasbih() {
+    let count = Number(this.storage.get("tasbihCount", 0)) || 0;
+    count++;
+
+    this.storage.set("tasbihCount", count);
+
+    const number = document.getElementById("tasbih-number");
+    if (number) number.textContent = count;
+  },
+
+  resetTasbih() {
+    this.storage.set("tasbihCount", 0);
+
+    const number = document.getElementById("tasbih-number");
+    if (number) number.textContent = "0";
+  },
+
+  /* =========================================
+     الورد اليومي
+  ========================================= */
+
+  wirdPage() {
+    const today = this.getTodayKey();
+    let tasks = this.storage.get("wird-" + today, {});
+
+    const items = [
+      "قراءة القرآن الكريم",
+      "أذكار الصباح",
+      "أذكار المساء",
+      "الصلاة على النبي ﷺ",
+      "الاستغفار",
+      "المحافظة على الصلوات"
+    ];
+
+    const completed = items.filter((_, index) => tasks[index]).length;
+
+    return `
+      <section class="section-block">
+        <h2>🎯 وردي اليومي</h2>
+        <p>تابع أعمالك اليومية واجعل لك نصيبًا من الخير.</p>
+
+        <h3 id="wird-progress">
+          أنجزت ${completed} من ${items.length}
+        </h3>
+
+        <div class="list">
+          ${items.map((item, index) => `
+            <label class="list-item">
+              <input
+                type="checkbox"
+                ${tasks[index] ? "checked" : ""}
+                onchange="app.toggleWird(${index}, this.checked)"
+              >
+              ${this.escape(item)}
+            </label>
+          `).join("")}
+        </div>
+      </section>
+    `;
+  },
+
+  toggleWird(index, checked) {
+    const key = "wird-" + this.getTodayKey();
+    const tasks = this.storage.get(key, {});
+
+    tasks[index] = checked;
+    this.storage.set(key, tasks);
+
+    const completed = Object.values(tasks).filter(Boolean).length;
+    const progress = document.getElementById("wird-progress");
+
+    if (progress) {
+      progress.textContent = `أنجزت ${completed} من 6`;
+    }
+  },
+
+  /* =========================================
+     صفحة المزيد
+  ========================================= */
+
   morePage() {
     return `
-      <h2>✨ المزيد من التطبيق</h2>
+      <section class="section-block">
+        <h2>✨ المزيد</h2>
 
-      <section class="menu-grid">
-        ${this.card("prophets", "🕌", "قصص الأنبياء")}
-        ${this.card("islamic", "☪️", "معلومات إسلامية")}
-        ${this.card("quran", "📖", "القرآن الكريم")}
-        ${this.card("azkar", "📿", "الأذكار")}
+        <div class="menu-grid">
+          ${this.card("🌙", "قصص الأنبياء", "prophets")}
+          ${this.card("☪️", "معلومات إسلامية", "islamic")}
+          ${this.card("📿", "عداد التسبيح", "tasbih")}
+          ${this.card("🎯", "وردي اليومي", "wird")}
+        </div>
+
+        <div class="section-block">
+          <h3>عن التطبيق</h3>
+          <p>أنا مسلم - رفيقك في طريق الخير والإيمان.</p>
+          <p>الإصدار: V8.0 PRO</p>
+          <p>المطور: الذكاء الاصطناعي (CHAT GPT)</p>
+        </div>
       </section>
-
-      <article class="list-item">
-        <h3>أنا مسلم V8.0 PRO</h3>
-        <p>رفيقك في طريق الخير والإيمان.</p>
-        <small>تطوير: الذكاء الاصطناعي (CHAT GPT)</small>
-      </article>
     `;
   },
 
-  // عرض القوائم
-  list(items) {
-    return `
-      <div class="list">
-        ${(items || []).map(x => `
-          <div class="list-item">${this.escape(x)}</div>
-        `).join("")}
-      </div>
-    `;
+  /* =========================================
+     البحث داخل القوائم
+  ========================================= */
+
+  filterList(listId, query) {
+    const list = document.getElementById(listId);
+    if (!list) return;
+
+    const value = String(query || "").trim().toLowerCase();
+
+    list.querySelectorAll("[data-search]").forEach(item => {
+      const text = (item.dataset.search || "").toLowerCase();
+      item.style.display = text.includes(value) ? "" : "none";
+    });
   },
 
-  // حماية النصوص المعروضة
-  escape(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[c]);
+  /* =========================================
+     الوضع الليلي
+  ========================================= */
+
+  toggleTheme() {
+    this.darkMode = !this.darkMode;
+
+    document.body.classList.toggle("dark-mode", this.darkMode);
+
+    const button = document.getElementById("theme-toggle");
+    if (button) {
+      button.textContent = this.darkMode ? "☀️" : "🌙";
+    }
+
+    this.storage.set("darkMode", this.darkMode);
+  },
+
+  loadTheme() {
+    this.darkMode = this.storage.get("darkMode", false) === true;
+
+    document.body.classList.toggle("dark-mode", this.darkMode);
+
+    const button = document.getElementById("theme-toggle");
+    if (button) {
+      button.textContent = this.darkMode ? "☀️" : "🌙";
+    }
   }
 };
 
-// تشغيل التطبيق بعد تحميل الصفحة
+/* =========================================
+   تشغيل التطبيق
+========================================= */
+
 document.addEventListener("DOMContentLoaded", () => {
+  app.loadTheme();
   app.render();
 });
+
+window.app = app;
