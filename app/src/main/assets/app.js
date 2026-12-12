@@ -143,10 +143,68 @@ const app = {
 
   /* =========================================
      الصفحة الرئيسية
-  ========================================= */
+  ========================================= *
+    
+  getDailyContent() {
+    const verses = [
+      {
+        text: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+        source: "سورة الرعد - الآية 28"
+      },
+      {
+        text: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+        source: "سورة الشرح - الآية 5"
+      },
+      {
+        text: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنْتُمُ الْأَعْلَوْنَ إِنْ كُنْتُمْ مُؤْمِنِينَ",
+        source: "سورة آل عمران - الآية 139"
+      },
+      {
+        text: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ",
+        source: "سورة البقرة - الآية 152"
+      },
+      {
+        text: "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ",
+        source: "سورة البقرة - الآية 153"
+      }
+    ];
+
+    const duas = [
+      {
+        text: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+        source: "سورة البقرة - الآية 201"
+      },
+      {
+        text: "رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي",
+        source: "سورة طه - الآيتان 25-26"
+      },
+      {
+        text: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً",
+        source: "سورة آل عمران - الآية 8"
+      },
+      {
+        text: "رَبِّ زِدْنِي عِلْمًا",
+        source: "سورة طه - الآية 114"
+      },
+      {
+        text: "رَبَّنَا اغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِي أَمْرِنَا",
+        source: "سورة آل عمران - الآية 147"
+      }
+    ];
+
+    const day = Math.floor(
+      (new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000
+    );
+
+    return {
+      verse: verses[day % verses.length],
+      dua: duas[day % duas.length]
+    };
+  },
 
   homePage() {
     const dates = this.getDates();
+    const daily = this.getDailyContent();
     const lastSurah = this.storage.get("lastSurah", null);
     const count = this.storage.get("tasbihCount", 0);
 
@@ -174,9 +232,26 @@ const app = {
         <p>الميلادي: ${this.escape(dates.gregorian)}</p>
       </section>
 
-      <section class="section-block">
-        <h3>✨ ماذا تريد أن تقرأ اليوم؟</h3>
+      <section class="daily-card">
+        <div class="daily-heading">
+          <span>📖</span>
+          <h3>آية اليوم</h3>
+        </div>
+        <p class="daily-text">${this.escape(daily.verse.text)}</p>
+        <small>${this.escape(daily.verse.source)}</small>
+      </section>
 
+      <section class="daily-card dua-card">
+        <div class="daily-heading">
+          <span>🤲</span>
+          <h3>دعاء اليوم</h3>
+        </div>
+        <p class="daily-text">${this.escape(daily.dua.text)}</p>
+        <small>${this.escape(daily.dua.source)}</small>
+      </section>
+
+      <section class="section-block">
+        <h3 class="section-title">✨ أقسام التطبيق</h3>
         <div class="menu-grid">
           ${this.card("📖", "القرآن الكريم", "quran")}
           ${this.card("🤲", "الأذكار", "azkar")}
@@ -190,37 +265,32 @@ const app = {
       </section>
 
       <section class="section-block">
-        <h3>📖 آخر قراءة</h3>
+        <h3 class="section-title">📖 آخر قراءة</h3>
         ${
           lastSurah
             ? `
-              <p>آخر سورة: ${this.escape(lastSurah.name)}</p>
-              <button onclick="app.openSurah(${Number(lastSurah.index)})">
-                متابعة القراءة
-              </button>
+              <div class="list-item">
+                <p>آخر سورة: ${this.escape(lastSurah.name)}</p>
+                <button onclick="app.openSurah(${Number(lastSurah.index)})">
+                  متابعة القراءة
+                </button>
+              </div>
             `
-            : `<p>لم تحفظ سورة بعد. ابدأ رحلتك مع القرآن الكريم.</p>`
+            : `<div class="list-item"><p>ابدأ رحلتك مع القرآن الكريم.</p></div>`
         }
       </section>
 
       <section class="section-block">
-        <h3>📿 عداد التسبيح</h3>
-        <p>عدد تسبيحاتك: <strong>${Number(count) || 0}</strong></p>
-        <button onclick="app.navigate('tasbih')">
-          افتح العداد
-        </button>
+        <h3 class="section-title">📿 عداد التسبيح</h3>
+        <div class="list-item">
+          <p>عدد تسبيحاتك: <strong>${Number(count) || 0}</strong></p>
+          <button onclick="app.navigate('tasbih')">افتح العداد</button>
+        </div>
       </section>
     `;
   },
 
-  card(icon, title, page) {
-    return `
-      <button class="menu-card" onclick="app.navigate('${page}')">
-        <span class="card-icon">${icon}</span>
-        <span>${this.escape(title)}</span>
-      </button>
-    `;
-  },
+
 
   /* =========================================
      مواقيت الصلاة
